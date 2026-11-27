@@ -80,6 +80,13 @@
 #alex-referral h3{margin:0 0 8px!important;font-size:16px!important;color:#08c3ff!important}#alex-referral p{font-size:13px!important;margin:0 0 10px!important}#alex-referral button{padding:10px 13px!important;border:0!important;border-radius:9px!important;background:linear-gradient(90deg,#087cff,#08c3ff)!important;color:white!important;font-weight:bold!important;cursor:pointer!important}
 @media(max-width:600px){#alex-referral{top:60px!important;right:8px!important;max-width:calc(100vw - 16px)!important;padding:10px!important}#alex-referral h3{font-size:14px!important}}
 </style>
+
+<!-- SAFE LAYOUT FIX: referral widget and visit counter flow below the main content -->
+<style id="alex-layout-repair">
+#alex-referral{position:relative!important;inset:auto!important;z-index:1!important;display:block!important;box-sizing:border-box!important;width:min(100% - 32px,470px)!important;max-width:470px!important;margin:18px auto 24px!important;}
+#alex-visit-counter{position:relative!important;inset:auto!important;z-index:1!important;display:flex!important;box-sizing:border-box!important;width:min(100% - 32px,470px)!important;max-width:470px!important;margin:18px auto 22px!important;}
+@media(max-width:600px){#alex-referral,#alex-visit-counter{width:calc(100% - 24px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}#alex-referral{padding:12px!important}}
+</style>
 </head>
 <body><div class="lang-switch" role="group" aria-label="Jezik sajta"><button type="button" data-lang="sr" class="active">SRB</button><button type="button" data-lang="hu">HU</button></div>
 <main class="page" aria-label="ALEX IPTV interaktivna početna stranica">
