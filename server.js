@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs/promises');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -39,6 +40,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': 
 // Render disk mount (for example /var/data) so counts survive deploys/restarts.
 const counterDir = process.env.COUNTER_DATA_DIR || path.join(__dirname, 'data');
 const counterFile = path.join(counterDir, 'visit-stats.json');
+const referralFile = path.join(counterDir, 'referral-codes.json');
 let counterQueue = Promise.resolve();
 const belgradeDate = () => new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -74,23 +76,9 @@ async function updateCounter(shouldCount) {
   await task;
   return result;
 }
-app.get('/api/visit-stats', async (req, res) => {
-  try {
-    const today = belgradeDate();
-    const countedToday = req.cookies?.alex_visit_date === today ||
-      String(req.headers.cookie || '').split(';').some(part => part.trim() === `alex_visit_date=${today}`);
-    if (!countedToday) {
-      res.setHeader('Set-Cookie', `alex_visit_date=${today}; Path=/; Max-Age=86400; HttpOnly; SameSite=None; Secure`);
-    }
-    const stats = await updateCounter(!countedToday);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json(stats);
-  } catch (err) {
-    console.error('Visit counter error:', err.message);
-    return res.status(503).json({ error: 'Statistika trenutno nije dostupna.' });
-  }
-});
-
+app.get('/api/visit-stats', async (req, res) => { try { const stats=await updateCounter(true);res.setHeader('Cache-Control','no-store');return res.json(stats); } catch(err){console.error('Visit counter error:',err.message);return res.status(503).json({error:'Statistika trenutno nije dostupna.'});} });
+async function readReferralCodes(){try{return JSON.parse(await fs.readFile(referralFile,'utf8'))}catch(err){if(err.code==='ENOENT')return {};throw err}}
+app.post('/api/referral-code',async(req,res)=>{try{const key=String(req.body?.key||'').trim();if(!/^[a-f0-9-]{16,80}$/i.test(key))return res.status(400).json({error:'Nevažeći ključ.'});await fs.mkdir(counterDir,{recursive:true});const codes=await readReferralCodes();if(!codes[key]){let code;do{code='ALEX-'+crypto.randomBytes(4).toString('hex').toUpperCase()}while(Object.values(codes).some(v=>v.code===code));codes[key]={code,createdAt:new Date().toISOString(),referrals:0};await fs.writeFile(referralFile,JSON.stringify(codes),'utf8')}return res.json({code:codes[key].code})}catch(err){console.error('Referral code error:',err.message);return res.status(503).json({error:'Kod trenutno nije moguće napraviti.'})}});
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.post('/api/telegram-request', async (req, res) => {
@@ -106,6 +94,7 @@ app.post('/api/telegram-request', async (req, res) => {
   const email = String(req.body?.email || '').trim();
   const name = String(req.body?.name || '').trim();
   const phone = String(req.body?.phone || '').trim();
+  const referralCode = String(req.body?.referralCode || '').trim().slice(0,40);
   const plan = String(req.body?.plan || '').trim();
   if (!allowedTypes.has(type)) return res.status(400).json({ error: 'Nepoznat tip zahteva.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: 'Unesi ispravnu e-mail adresu.' });
@@ -116,6 +105,7 @@ app.post('/api/telegram-request', async (req, res) => {
   const lines = [labels[type], '', `E-mail: ${esc(email)}`];
   if (type === 'package') lines.push(`Ime i prezime: ${esc(name)}`, `Telefon: ${esc(phone)}`);
   if (type === 'package') lines.push(`Paket: ${esc(plan)}`, `Cena: ${prices[plan]}`);
+  if (referralCode) lines.push(`Kod preporuke: ${esc(referralCode)}`);
   lines.push('', `Vreme: ${new Date().toLocaleString('sr-RS', { timeZone: 'Europe/Belgrade' })}`);
 
   try {
