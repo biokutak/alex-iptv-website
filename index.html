@@ -81,11 +81,11 @@
 @media(max-width:600px){#alex-referral{top:60px!important;right:8px!important;max-width:calc(100vw - 16px)!important;padding:10px!important}#alex-referral h3{font-size:14px!important}}
 </style>
 
-<!-- SAFE LAYOUT FIX: referral widget and visit counter flow below the main content -->
+<!-- LAYOUT RESTORE: floating referral widget; visit counter stays in lower page section -->
 <style id="alex-layout-repair">
-#alex-referral{position:relative!important;inset:auto!important;z-index:1!important;display:block!important;box-sizing:border-box!important;width:min(100% - 32px,470px)!important;max-width:470px!important;margin:18px auto 24px!important;}
+#alex-referral{position:fixed!important;top:68px!important;right:18px!important;inset:auto 18px auto auto!important;z-index:99999!important;display:block!important;box-sizing:border-box!important;width:auto!important;max-width:min(340px,calc(100vw - 24px))!important;margin:0!important;padding:14px!important;border:1px solid #22baff!important;border-radius:14px!important;background:linear-gradient(135deg,#07182b,#020b18)!important;box-shadow:0 10px 32px rgba(0,0,0,.45)!important;text-align:center!important;color:#f3f7ff!important;}
 #alex-visit-counter{position:relative!important;inset:auto!important;z-index:1!important;display:flex!important;box-sizing:border-box!important;width:min(100% - 32px,470px)!important;max-width:470px!important;margin:18px auto 22px!important;}
-@media(max-width:600px){#alex-referral,#alex-visit-counter{width:calc(100% - 24px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}#alex-referral{padding:12px!important}}
+@media(max-width:600px){#alex-referral{top:60px!important;right:8px!important;max-width:calc(100vw - 16px)!important;padding:10px!important}#alex-visit-counter{width:calc(100% - 24px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}}
 </style>
 </head>
 <body><div class="lang-switch" role="group" aria-label="Jezik sajta"><button type="button" data-lang="sr" class="active">SRB</button><button type="button" data-lang="hu">HU</button></div>
