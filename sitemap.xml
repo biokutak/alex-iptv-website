@@ -1,15 +1,88 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://alex-iptv-website.onrender.com/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/iptv-srbija/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/iptv-paketi/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/tv-kanali/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/filmovi/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/serije/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/iptv-szerbia/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/iptv-csomagok/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/tv-csatornak/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/filmek/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://alex-iptv-website.onrender.com/hu/sorozatok/</loc><lastmod>2026-12-26</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/iptv-srbija/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/iptv-srbija/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/iptv-szerbia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/iptv-srbija/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/iptv-szerbia/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/iptv-srbija/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/iptv-szerbia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/iptv-srbija/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/iptv-paketi/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/iptv-paketi/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/iptv-csomagok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/iptv-paketi/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/iptv-csomagok/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/iptv-paketi/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/iptv-csomagok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/iptv-paketi/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/tv-kanali/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/tv-kanali/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/tv-csatornak/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/tv-kanali/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/tv-csatornak/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/tv-kanali/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/tv-csatornak/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/tv-kanali/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/filmovi/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/filmovi/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/filmek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/filmovi/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/filmek/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/filmovi/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/filmek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/filmovi/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/serije/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/serije/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/sorozatok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/serije/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/sorozatok/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/serije/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/sorozatok/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/serije/"/>
+  </url>
 </urlset>
