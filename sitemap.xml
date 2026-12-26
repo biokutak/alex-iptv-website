@@ -85,4 +85,32 @@
     <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/sorozatok/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/serije/"/>
   </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/o-nama/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/o-nama/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/rolunk/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/o-nama/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/rolunk/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/o-nama/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/rolunk/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/o-nama/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/kontakt/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/kontakt/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/kapcsolat/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/kontakt/"/>
+  </url>
+  <url>
+    <loc>https://alex-iptv-website.onrender.com/hu/kapcsolat/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="sr-Latn-RS" href="https://alex-iptv-website.onrender.com/kontakt/"/>
+    <xhtml:link rel="alternate" hreflang="hu-HU" href="https://alex-iptv-website.onrender.com/hu/kapcsolat/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alex-iptv-website.onrender.com/kontakt/"/>
+  </url>
 </urlset>
