@@ -21,7 +21,7 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   }
 
-  if (req.method === 'OPTIONS' && ['/api/telegram-request', '/api/visit-stats'].includes(req.path)) {
+  if (req.method === 'OPTIONS' && ['/api/telegram-request', '/api/visit-stats', '/api/referral-code'].includes(req.path)) {
     if (origin !== ALLOWED_ORIGIN) return res.status(403).end();
     return res.status(204).end();
   }
@@ -167,9 +167,9 @@ app.post('/api/telegram-request', async (req, res) => {
   }
 });
 
-app.get('*', (req, res, next) => {
+app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'API ruta nije pronađena.' });
-  res.sendFile(path.join(__dirname, 'index.html'), err => { if (err) next(err); });
+  return res.status(404).type('text/plain; charset=utf-8').send('Stranica nije pronađena.');
 });
 
 app.listen(PORT, () => console.log(`ALEX IPTV web service listening on ${PORT}`));
