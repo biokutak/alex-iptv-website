@@ -242,7 +242,7 @@ app.post('/api/referral-code',async(req,res)=>{
   const key=String(req.body?.key||'').trim();
   const ownerEmail=String(req.body?.email||'').trim().toLowerCase();
   if(!/^[a-f0-9-]{16,80}$/i.test(key))return res.status(400).json({error:'Nevažeći ključ.'});
-  if(ownerEmail.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail))return res.status(400).json({error:'Unesi ispravnu e-mail adresu da povežemo kod sa tobom.'});
+  if(ownerEmail.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail))return res.status(400).json({error:'Unesi ispravnu e-mail adresu da povežemo kod sa tobom.'});
   try{
     await ensureReferralSchema();
     const existing=await pool.query('SELECT code FROM public.alex_referral_codes WHERE owner_key=$1',[key]);
