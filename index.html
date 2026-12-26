@@ -166,15 +166,31 @@
   const today=document.getElementById('alex-today-visits');
   if(!total||!today)return;
   const api='https://alex-iptv-telegram.onrender.com/api/visit-stats';
+  function createVisitorId(){
+    let bytes;
+    try{
+      if(window.crypto&&typeof window.crypto.getRandomValues==='function'){
+        bytes=new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+      }
+    }catch(e){}
+    if(!bytes){
+      bytes=new Uint8Array(16);
+      for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    }
+    const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+  }
   let visitorId='';
   try {
     visitorId=localStorage.getItem('alex_visit_id')||'';
     if(!/^[a-f0-9-]{16,80}$/i.test(visitorId)) {
-      visitorId=crypto.randomUUID?crypto.randomUUID():(Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2));
+      visitorId=createVisitorId();
       localStorage.setItem('alex_visit_id',visitorId);
     }
   } catch(e) {
-    visitorId='session-'+Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
+    // Keep the ID in the format accepted by the API even when storage is disabled.
+    visitorId=createVisitorId();
   }
   fetch(api+'?visitorId='+encodeURIComponent(visitorId),{cache:'no-store'})
     .then(r=>{if(!r.ok)throw new Error('Statistika nije dostupna');return r.json()})
