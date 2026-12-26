@@ -15,7 +15,8 @@ Both services are configured to auto-deploy commits to `main`.
 
 - `index.html` — main ALEX IPTV website and interactive catalogue interface.
 - `catalog.json` — catalogue metadata for channel groups, films and series.
-- `iptv-srbija/`, `iptv-paketi/`, `tv-kanali/`, `filmovi/`, `serije/` — crawlable SEO landing pages.
+- `iptv-srbija/`, `iptv-paketi/`, `tv-kanali/`, `filmovi/`, `serije/` — Serbian crawlable SEO landing pages.
+- `hu/` — Hungarian landing pages with reciprocal hreflang links for each matching Serbian page.
 - `sitemap.xml` — canonical list of indexable pages.
 - `robots.txt` — permits public page crawling and disallows API paths.
 - `assets/alex-iptv-hero.png` — separately cacheable homepage hero image.
@@ -82,7 +83,7 @@ When editing SEO pages:
 2. Keep each landing page genuinely distinct; avoid copying the same generic paragraphs between pages.
 3. Keep title, meta description, canonical URL and Open Graph metadata aligned.
 4. Update `lastmod` in `sitemap.xml` when the corresponding page content changes.
-5. Add a separate Hungarian URL and reciprocal `hreflang` links before claiming that Hungarian pages are independently indexable.
+5. Keep the Hungarian pages under `/hu/` with reciprocal `hreflang` links and a sitemap entry for every indexable language version.
 6. Do not promise channel or title availability that the current catalogue cannot guarantee.
 
 ## Deployment and verification
