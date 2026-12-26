@@ -1,40 +1,93 @@
-# ALEX IPTV — Telegram obaveštenja
+# ALEX IPTV website
 
-Ova verzija uklanja klikabilne tokove za registraciju i prijavu. Besplatan test traži samo e-mail. Zahtev za paket traži ime i prezime, e-mail, telefon i izbor jednog od četiri paketa. Oba zahteva šalju serversku poruku Telegram botu.
+## Production architecture
 
-## Render podešavanje
+The project is deployed from the `main` branch of this repository to two separate Render services:
 
-1. U Renderu koristite **Web Service** (ne Static Site), povezan sa ovim repozitorijumom.
-2. Build Command: `npm install`
-3. Start Command: `npm start`
-4. U Environment Variables podesite `TELEGRAM_BOT_TOKEN` i `TELEGRAM_CHAT_ID`.
-5. Deploy i proverite `/health` — treba da vrati `{"ok":true}`.
-6. Pošaljite test zahtev i zahtev za paket sa sajta i proverite da li oba stižu u Telegram.
+- **`alex-iptv-website`** — Render Static Site serving the public website at https://alex-iptv-website.onrender.com/.
+- **`alex-iptv-telegram`** — Render Node.js Web Service serving the Telegram request API, referral-code API and visit-statistics API at https://alex-iptv-telegram.onrender.com/.
 
-## Obaveštenja
+Both services use this repository, but they have different Render service configurations. Changes to `index.html`, `catalog.json`, SEO landing pages and static assets are served by the Static Site. Changes to `server.js` and `package.json` are deployed by the Node.js API service.
 
-- Test: samo e-mail adresa.
-- Paket: ime i prezime, e-mail, telefon, izabrani paket i cena.
-- Cene: 1 mesec 1.000 RSD; 3 meseca 2.500 RSD; 6 meseci 5.000 RSD; 12 meseci 10.000 RSD.
+Both services are configured to auto-deploy commits to `main`.
 
-Bot token mora ostati u Render Environment Variables. Ne stavljajte ga u HTML ili GitHub.
+## Website files
 
+- `index.html` — main ALEX IPTV website and interactive catalogue interface.
+- `catalog.json` — catalogue metadata for channel groups, films and series.
+- `iptv-srbija/`, `iptv-paketi/`, `tv-kanali/`, `filmovi/`, `serije/` — crawlable SEO landing pages.
+- `sitemap.xml` — canonical list of indexable pages.
+- `robots.txt` — permits public page crawling and disallows API paths.
+- `assets/alex-iptv-hero.png` — separately cacheable homepage hero image.
+- `favicon.svg` — ALEX IPTV favicon.
 
-## IPTV katalog
+The catalogue contains metadata only. It does not include private playback URLs, usernames or passwords. Some large VOD groups are intentionally capped in the generated catalogue for browser performance; do not interpret the number of displayed entries as a complete count of every source playlist item.
 
-- `catalog.json` sadrži katalog metapodataka izveden iz dostavljene M3U liste: zemlje/grupe kanala, kategorije filmova i serija i nazive sadržaja.
-- Frontend otvara KANALI → zemlja → kategorija → nazivi kanala; FILMOVI i SERIJE otvaraju kategorije pa naslove.
-- Katalog ne sadrži privatne reprodukcione URL-ove, korisničko ime ni lozinku.
-- Radi kao statički katalog; reprodukcija i sinhronizacija sa IPTV serverom nisu povezane. Neki veoma veliki VOD katalozi prikazuju ograničen broj naslova po kategoriji radi brzine.
+## API service
 
+Runtime: Node.js 20 or newer.
 
-## Brojač poseta sajta
+Build command: `npm install`
 
-Brojač je deo isključivo ovog ALEX IPTV WEB SAJTA. Ne povezuje se sa IPTV panelom, IPTV korisnicima, kanalima niti pretplatama. Koristi zaseban fajl `visit-stats.json`.
+Start command: `npm start`
 
-Za trajno čuvanje na Render-u, dodaj persistent disk ovom web servisu (mount path `/var/data`) i environment variable `COUNTER_DATA_DIR=/var/data`. Bez persistent diska, Render može obrisati lokalne podatke pri novom deploy-u ili restartu. Poseta iz istog pregledača broji se najviše jednom dnevno pomoću first-party cookie-ja; „ukupno” je zbir takvih dnevnih poseta, ne procena stvarnog broja različitih ljudi.
+Required Render environment variables:
 
+- `DATABASE_URL` — Neon PostgreSQL connection string used by the website visit counter.
+- `TELEGRAM_BOT_TOKEN` — Telegram bot token. Keep it only in Render environment variables.
+- `TELEGRAM_CHAT_ID` — destination Telegram chat ID.
 
-## Važna napomena za brojač (ispravka V2)
+### Visit statistics
 
-Početna stranica poziva `/api/visit-stats` na postojećem ALEX IPTV Telegram servisu `https://alex-iptv-telegram.onrender.com`, jer je javni sajt odvojen od API servisa. Zato se izmene `index.html` objavljuju na servisu sajta, a izmene `server.js` na postojećem Telegram API servisu. Ovo je i dalje isti ALEX IPTV sajt; ne koristi niti menja IPTV panel. Za trajno čuvanje brojača kroz redeploy/restart, podesiti persistent disk na Telegram API servisu sa mount path `/var/data` i `COUNTER_DATA_DIR=/var/data`.
+The website calls `GET /api/visit-stats?visitorId=...` on the API service. The counter uses Neon PostgreSQL tables:
+
+- `alex_visit_stats` — lifetime total.
+- `alex_daily_visits` — daily aggregate.
+- `alex_daily_visitors` — per-day visitor de-duplication.
+
+A browser visitor is counted at most once per Belgrade calendar day. The API removes daily visitor detail older than 400 days. The displayed total is the sum of counted daily browser visits, not a count of verified individual people.
+
+The `/health` route currently confirms that the Node process is responding; it does not verify PostgreSQL connectivity. Database availability must be checked separately.
+
+### Telegram requests
+
+`POST /api/telegram-request` accepts only `test` and `package` request types. It validates the submitted fields and sends the request to the configured Telegram chat.
+
+Package prices currently defined by the API:
+
+- 1 mesec — 1.000 RSD
+- 3 meseca — 2.500 RSD
+- 6 meseci — 5.000 RSD
+- 12 meseci — 10.000 RSD
+
+Submitting a form sends a request for review; it does not automatically activate a subscription.
+
+### Referral codes
+
+`POST /api/referral-code` creates or retrieves a code for a browser key. Current implementation stores referral records in `data/referral-codes.json` under the API service filesystem. This storage is not a persistent database or guaranteed across redeploys/restarts. Do not describe referral-code storage as durable until it is migrated to persistent storage.
+
+### CORS
+
+The API allows browser-origin requests from:
+
+`https://alex-iptv-website.onrender.com`
+
+Do not broaden this origin without a specific requirement.
+
+## SEO maintenance
+
+When editing SEO pages:
+
+1. Keep one descriptive H1 per page.
+2. Keep each landing page genuinely distinct; avoid copying the same generic paragraphs between pages.
+3. Keep title, meta description, canonical URL and Open Graph metadata aligned.
+4. Update `lastmod` in `sitemap.xml` when the corresponding page content changes.
+5. Add a separate Hungarian URL and reciprocal `hreflang` links before claiming that Hungarian pages are independently indexable.
+6. Do not promise channel or title availability that the current catalogue cannot guarantee.
+
+## Deployment and verification
+
+After a commit to `main`, check both Render services independently:
+
+- Static Site: confirm the latest deploy is `live`, then fetch the homepage, all five SEO pages, `robots.txt` and `sitemap.xml`.
+- API service: confirm the latest deploy is `live`, check `/health`, then separately verify Telegram delivery and database connectivity with an approved test. Never submit a real customer request as a test.
