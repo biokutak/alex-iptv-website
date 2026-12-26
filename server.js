@@ -32,7 +32,8 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '20kb' }));
-app.use(express.static(path.join(__dirname)));
+// The public website is deployed as a separate Render Static Site. Do not
+// serve this API directory: it contains server source and legacy data files.
 
 const allowedTypes = new Set(['test', 'package']);
 const allowedPlans = new Set(['1 mesec', '3 meseca', '6 meseci', '12 meseci']);
