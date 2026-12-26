@@ -36,54 +36,74 @@ const allowedPlans = new Set(['1 mesec', '3 meseca', '6 meseci', '12 meseci']);
 const prices = { '1 mesec': '1.000 RSD', '3 meseca': '2.500 RSD', '6 meseci': '5.000 RSD', '12 meseci': '10.000 RSD' };
 const esc = (v) => String(v ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-// Independent website visit counter. Configure COUNTER_DATA_DIR to a persistent
-// Render disk mount (for example /var/data) so counts survive deploys/restarts.
-const counterDir = process.env.COUNTER_DATA_DIR || path.join(__dirname, 'data');
-const counterFile = path.join(counterDir, 'visit-stats.json');
-const referralFile = path.join(counterDir, 'referral-codes.json');
-let counterQueue = Promise.resolve();
-const belgradeDate = () => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit'
-}).format(new Date());
-async function readCounter() {
+// Persistent website visit counter stored in Neon PostgreSQL.
+const { Pool } = require('pg');
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+  connectionTimeoutMillis: 5000,
+  idleTimeoutMillis: 30000
+});
+pool.on('error', err => console.error('PostgreSQL idle client error:', err.message));
+
+// Referral codes remain on their existing storage path; only visit statistics
+// are moved to PostgreSQL in this change.
+const referralDir = process.env.REFERRAL_DATA_DIR || process.env.COUNTER_DATA_DIR || path.join(__dirname, 'data');
+const referralFile = path.join(referralDir, 'referral-codes.json');
+async function updateCounter(visitorId) {
+  const client = await pool.connect();
   try {
-    const data = JSON.parse(await fs.readFile(counterFile, 'utf8'));
+    await client.query('BEGIN');
+    const inserted = await client.query(
+      `INSERT INTO alex_daily_visitors (visit_date, visitor_id)
+       VALUES ((NOW() AT TIME ZONE 'Europe/Belgrade')::date, $1)
+       ON CONFLICT (visit_date, visitor_id) DO NOTHING
+       RETURNING visit_date`,
+      [visitorId]
+    );
+    if (inserted.rowCount > 0) {
+      const visitDate = inserted.rows[0].visit_date;
+      await client.query(
+        `INSERT INTO alex_daily_visits (visit_date, unique_visitors)
+         VALUES ($1, 1)
+         ON CONFLICT (visit_date)
+         DO UPDATE SET unique_visitors = alex_daily_visits.unique_visitors + 1`,
+        [visitDate]
+      );
+      await client.query(
+        'UPDATE alex_visit_stats SET total = total + 1, updated_at = NOW() WHERE id = 1'
+      );
+    }
+    await client.query(
+      `DELETE FROM alex_daily_visitors
+       WHERE visit_date < (NOW() AT TIME ZONE 'Europe/Belgrade')::date - 400`
+    );
+    await client.query(
+      `DELETE FROM alex_daily_visits
+       WHERE visit_date < (NOW() AT TIME ZONE 'Europe/Belgrade')::date - 400`
+    );
+    const result = await client.query(
+      `SELECT s.total::text AS total,
+              COALESCE(d.unique_visitors, 0)::text AS today,
+              (NOW() AT TIME ZONE 'Europe/Belgrade')::date::text AS date
+       FROM alex_visit_stats s
+       LEFT JOIN alex_daily_visits d
+         ON d.visit_date = (NOW() AT TIME ZONE 'Europe/Belgrade')::date
+       WHERE s.id = 1`
+    );
+    await client.query('COMMIT');
+    if (!result.rows.length) throw new Error('Visit statistics row is missing.');
     return {
-      total: Number.isSafeInteger(data.total) && data.total >= 0 ? data.total : 0,
-      daily: data.daily && typeof data.daily === 'object' && !Array.isArray(data.daily) ? data.daily : {},
-      dailyVisitors: data.dailyVisitors && typeof data.dailyVisitors === 'object' && !Array.isArray(data.dailyVisitors) ? data.dailyVisitors : {}
+      total: Number(result.rows[0].total),
+      today: Number(result.rows[0].today),
+      date: result.rows[0].date
     };
   } catch (err) {
-    if (err.code === 'ENOENT') return { total: 0, daily: {} };
+    await client.query('ROLLBACK').catch(() => {});
     throw err;
+  } finally {
+    client.release();
   }
-}
-async function updateCounter(visitorId) {
-  let result;
-  const task = counterQueue.then(async () => {
-    await fs.mkdir(counterDir, { recursive: true });
-    const stats = await readCounter();
-    const today = belgradeDate();
-    if (visitorId) {
-      if (!stats.dailyVisitors[today] || typeof stats.dailyVisitors[today] !== 'object' || Array.isArray(stats.dailyVisitors[today])) stats.dailyVisitors[today] = {};
-      if (!stats.dailyVisitors[today][visitorId]) {
-        stats.dailyVisitors[today][visitorId] = 1;
-        stats.total += 1;
-        stats.daily[today] = (Number.isSafeInteger(stats.daily[today]) ? stats.daily[today] : 0) + 1;
-      }
-      for (const day of Object.keys(stats.daily)) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.daily[day];
-      }
-      for (const day of Object.keys(stats.dailyVisitors)) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.dailyVisitors[day];
-      }
-      await fs.writeFile(counterFile, JSON.stringify(stats), 'utf8');
-    }
-    result = { total: stats.total, today: Number(stats.daily[today] || 0), date: today };
-  });
-  counterQueue = task.catch(() => {});
-  await task;
-  return result;
 }
 app.get('/api/visit-stats', async (req, res) => {
   try {
@@ -98,7 +118,7 @@ app.get('/api/visit-stats', async (req, res) => {
   }
 });
 async function readReferralCodes(){try{return JSON.parse(await fs.readFile(referralFile,'utf8'))}catch(err){if(err.code==='ENOENT')return {};throw err}}
-app.post('/api/referral-code',async(req,res)=>{try{const key=String(req.body?.key||'').trim();if(!/^[a-f0-9-]{16,80}$/i.test(key))return res.status(400).json({error:'Nevažeći ključ.'});await fs.mkdir(counterDir,{recursive:true});const codes=await readReferralCodes();if(!codes[key]){let code;do{code='ALEX-'+crypto.randomBytes(4).toString('hex').toUpperCase()}while(Object.values(codes).some(v=>v.code===code));codes[key]={code,createdAt:new Date().toISOString(),referrals:0};await fs.writeFile(referralFile,JSON.stringify(codes),'utf8')}return res.json({code:codes[key].code})}catch(err){console.error('Referral code error:',err.message);return res.status(503).json({error:'Kod trenutno nije moguće napraviti.'})}});
+app.post('/api/referral-code',async(req,res)=>{try{const key=String(req.body?.key||'').trim();if(!/^[a-f0-9-]{16,80}$/i.test(key))return res.status(400).json({error:'Nevažeći ključ.'});await fs.mkdir(referralDir,{recursive:true});const codes=await readReferralCodes();if(!codes[key]){let code;do{code='ALEX-'+crypto.randomBytes(4).toString('hex').toUpperCase()}while(Object.values(codes).some(v=>v.code===code));codes[key]={code,createdAt:new Date().toISOString(),referrals:0};await fs.writeFile(referralFile,JSON.stringify(codes),'utf8')}return res.json({code:codes[key].code})}catch(err){console.error('Referral code error:',err.message);return res.status(503).json({error:'Kod trenutno nije moguće napraviti.'})}});
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.post('/api/telegram-request', async (req, res) => {
