@@ -149,6 +149,44 @@
 <a class="hotspot plan12" href="#paketi" data-action="package" data-plan="12 meseci" aria-label="Izaberi paket za 12 meseci"><span class="sr">Paket 12 meseci</span></a>
 </main>
 
+<div id="alex-visit-counter" aria-label="Statistika poseta sajtu" role="status" aria-live="polite">
+  <div class="counter-heading">Statistika sajta</div>
+  <div class="visit-stat">
+    <span class="visit-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></svg></span>
+    <span class="visit-copy"><span class="visit-label">Ukupno poseta</span><strong id="alex-total-visits">Učitavanje…</strong></span>
+  </div>
+  <div class="visit-stat">
+    <span class="visit-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span>
+    <span class="visit-copy"><span class="visit-label">Posete danas</span><strong id="alex-today-visits">Učitavanje…</strong></span>
+  </div>
+</div>
+<script>
+(function(){
+  const total=document.getElementById('alex-total-visits');
+  const today=document.getElementById('alex-today-visits');
+  if(!total||!today)return;
+  const api='https://alex-iptv-telegram.onrender.com/api/visit-stats';
+  let visitorId='';
+  try {
+    visitorId=localStorage.getItem('alex_visit_id')||'';
+    if(!/^[a-f0-9-]{16,80}$/i.test(visitorId)) {
+      visitorId=crypto.randomUUID?crypto.randomUUID():(Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2));
+      localStorage.setItem('alex_visit_id',visitorId);
+    }
+  } catch(e) {
+    visitorId='session-'+Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
+  }
+  fetch(api+'?visitorId='+encodeURIComponent(visitorId),{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('Statistika nije dostupna');return r.json()})
+    .then(s=>{
+      if(!Number.isSafeInteger(s.total)||!Number.isSafeInteger(s.today))throw new Error('Neispravan odgovor statistike');
+      total.textContent=s.total.toLocaleString('sr-RS');
+      today.textContent=s.today.toLocaleString('sr-RS');
+    })
+    .catch(()=>{total.textContent='Nije dostupno';today.textContent='Nije dostupno';});
+})();
+</script>
+
 <section class="seo-content" aria-labelledby="seo-main-title">
   <div class="seo-inner">
     <h1 id="seo-main-title">IPTV Srbija – ALEX IPTV vodič za TV kanale, filmove i serije</h1>
@@ -478,43 +516,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.re
 }
 </style>
 <style>#alex-referral{width:min(100% - 32px,470px);margin:16px auto;padding:18px;border:1px solid rgba(55,145,255,.35);border-radius:16px;background:linear-gradient(135deg,#07182b,#09122b);color:#f3f7ff;text-align:center;font:14px/1.45 Arial}#alex-referral h3{color:#38bdf8}#alex-referral button{border:0;border-radius:9px;padding:11px 16px;background:linear-gradient(90deg,#087cff,#3026ff);color:white;font-weight:700;cursor:pointer}#alex-referral-code{font-size:22px;font-weight:800;letter-spacing:2px;margin:12px auto;padding:12px;border:1px dashed #38bdf8;border-radius:10px;display:none}#alex-referral-copy,#alex-referral-share{display:none;margin:5px}#alex-referral-status{font-size:12px;color:#9bdcff}</style><section id="alex-referral"><h3>🎁 PREPORUČI PRIJATELJA</h3><p>Prijatelj aktivira IPTV paket – ti dobijaš <strong>1 mesec GRATIS!</strong></p><button id="alex-referral-generate" type="button">DOBIJ MOJ KOD</button><div id="alex-referral-code"></div><button id="alex-referral-copy" type="button">KOPIRAJ KOD</button><button id="alex-referral-share" type="button">PODELI</button><div id="alex-referral-status"></div></section><script>(function(){const base='https://alex-iptv-telegram.onrender.com',g=document.getElementById('alex-referral-generate'),c=document.getElementById('alex-referral-code'),cp=document.getElementById('alex-referral-copy'),sh=document.getElementById('alex-referral-share'),st=document.getElementById('alex-referral-status');let key=localStorage.getItem('alex_referral_key');if(!key){key=crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);localStorage.setItem('alex_referral_key',key)}async function make(){g.disabled=true;g.textContent='GENERISANJE...';try{let r=await fetch(base+'/api/referral-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}),d=await r.json();if(!r.ok)throw Error();localStorage.setItem('alex_referral_code',d.code);c.textContent=d.code;c.style.display='block';cp.style.display=sh.style.display='inline-block';g.textContent='MOJ KOD';st.textContent='Kod je spreman.'}catch(e){st.textContent='Kod trenutno nije dostupan. Pokušaj ponovo.';g.textContent='POKUŠAJ PONOVO'}finally{g.disabled=false}}g.addEventListener('click',make);cp.addEventListener('click',()=>navigator.clipboard.writeText(c.textContent).then(()=>st.textContent='Kod je kopiran!'));sh.addEventListener('click',()=>{let msg='Alex IPTV preporuka: '+c.textContent+' — aktiviraj paket, a ja dobijam mesec gratis!';if(navigator.share)navigator.share({text:msg}).catch(()=>{});else navigator.clipboard.writeText(msg)})})();</script>
-<div id="alex-visit-counter" aria-label="Statistika poseta sajtu" role="status" aria-live="polite">
-  <div class="counter-heading">Statistika sajta</div>
-  <div class="visit-stat">
-    <span class="visit-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></svg></span>
-    <span class="visit-copy"><span class="visit-label">Ukupno poseta</span><strong id="alex-total-visits">Učitavanje…</strong></span>
-  </div>
-  <div class="visit-stat">
-    <span class="visit-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span>
-    <span class="visit-copy"><span class="visit-label">Posete danas</span><strong id="alex-today-visits">Učitavanje…</strong></span>
-  </div>
-</div>
-<script>
-(function(){
-  const total=document.getElementById('alex-total-visits');
-  const today=document.getElementById('alex-today-visits');
-  if(!total||!today)return;
-  const api='https://alex-iptv-telegram.onrender.com/api/visit-stats';
-  let visitorId='';
-  try {
-    visitorId=localStorage.getItem('alex_visit_id')||'';
-    if(!/^[a-f0-9-]{16,80}$/i.test(visitorId)) {
-      visitorId=crypto.randomUUID?crypto.randomUUID():(Date.now().toString(16)+'-'+Math.random().toString(16).slice(2)+'-'+Math.random().toString(16).slice(2));
-      localStorage.setItem('alex_visit_id',visitorId);
-    }
-  } catch(e) {
-    visitorId='session-'+Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);
-  }
-  fetch(api+'?visitorId='+encodeURIComponent(visitorId),{cache:'no-store'})
-    .then(r=>{if(!r.ok)throw new Error('Statistika nije dostupna');return r.json()})
-    .then(s=>{
-      if(!Number.isSafeInteger(s.total)||!Number.isSafeInteger(s.today))throw new Error('Neispravan odgovor statistike');
-      total.textContent=s.total.toLocaleString('sr-RS');
-      today.textContent=s.today.toLocaleString('sr-RS');
-    })
-    .catch(()=>{total.textContent='Nije dostupno';today.textContent='Nije dostupno';});
-})();
-</script>
+
 
 
 <script id="alex-site-language">
