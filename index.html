@@ -307,6 +307,16 @@ window.alexLanguage={get:()=>lang,apply,set,translate:x=>lang==='hu'?(d[x]||x):x
 (function(){
 const overlay=document.getElementById('overlay'), title=document.getElementById('modalTitle'), intro=document.getElementById('modalIntro'), body=document.getElementById('modalBody'), status=document.getElementById('status');
 let chosenPlan='3 meseca';
+function getIncomingReferralCode(){
+ try{
+  const fromUrl=new URLSearchParams(window.location.search).get('ref')||'';
+  const saved=localStorage.getItem('alex_referred_by')||'';
+  const candidate=String(fromUrl||saved).trim().toUpperCase();
+  if(!/^ALEX-[A-F0-9]{8}$/.test(candidate))return '';
+  if(fromUrl)localStorage.setItem('alex_referred_by',candidate);
+  return candidate;
+ }catch(e){return '';}
+}
 const prices={'1 mesec':'1.000 RSD','3 meseca':'2.500 RSD','6 meseci':'5.000 RSD','12 meseci':'10.000 RSD'};
 function showStatus(msg){status.textContent=msg;status.classList.add('show')}
 function openModal(type,extra){
@@ -325,20 +335,27 @@ function openModal(type,extra){
   intro.textContent=isTest?'Za besplatan test potrebna je samo e-mail adresa.':isPackage?'Izaberi paket i unesi e-mail adresu.':'Registruj se da bi mogao da zatražiš test ili paket.';
   if(isPackage)chosenPlan=extra||chosenPlan;
   body.innerHTML=(isPackage?'<div class="packages">'+Object.keys(prices).map(p=>'<button type="button" class="pkg '+(p===chosenPlan?'selected':'')+'" data-pkg="'+p+'"><strong>'+p+'</strong><span>'+prices[p]+'</span></button>').join('')+'</div>':'')+
-   '<form id="requestForm">'+(isTest?'':'<label class="field">Ime i prezime<input name="name" required autocomplete="name" placeholder="Ime i prezime"></label>')+'<label class="field">E-mail adresa<input type="email" name="email" required autocomplete="email" placeholder="ime@primer.rs"></label>'+(isTest?'':'<label class="field">Telefon<input name="phone" required autocomplete="tel" placeholder="+381..."></label>')+
+   '<form id="requestForm">'+(isTest?'':'<label class="field">Ime i prezime<input name="name" required autocomplete="name" placeholder="Ime i prezime"></label>')+'<label class="field">E-mail adresa<input type="email" name="email" required autocomplete="email" placeholder="ime@primer.rs"></label>'+(isTest?'':'<label class="field">Telefon<input name="phone" required autocomplete="tel" placeholder="+381..."></label><label class="field">Kod preporuke (opciono)<input name="referralCode" type="text" maxlength="13" pattern="ALEX-[A-Fa-f0-9]{8}" autocomplete="off" placeholder="ALEX-XXXXXXXX" value="'+esc(getIncomingReferralCode())+'"></label>')+
    '<button class="btn full" type="submit">'+(isTest?'POŠALJI ZAHTEV ZA TEST':isPackage?'POŠALJI ZAHTEV ZA PAKET':'REGISTRUJ SE')+'</button></form><p class="small">'+(isTest||isPackage?'Zahtev se šalje administratoru radi obrade.':'Registracija naloga još nije aktivirana.')+'</p>';
   body.querySelectorAll('[data-pkg]').forEach(b=>b.addEventListener('click',()=>{chosenPlan=b.dataset.pkg;body.querySelectorAll('[data-pkg]').forEach(x=>x.classList.toggle('selected',x===b))}));
   document.getElementById('requestForm').addEventListener('submit',async e=>{
    e.preventDefault();const form=e.currentTarget;const fd=new FormData(form);const submitButton=form.querySelector('button[type=submit]');
    if(!isTest&&!isPackage){showStatus('Registracija naloga još nije aktivirana. Za sada možeš zatražiti besplatan test ili izabrati paket.');return;}
-   const record={type:isTest?'test':'package',email:String(fd.get('email')||'').trim(),referralCode:localStorage.getItem('alex_referral_code')||''};
-   if(isPackage){record.name=String(fd.get('name')||'').trim();record.phone=String(fd.get('phone')||'').trim();record.plan=chosenPlan;record.price=prices[chosenPlan]||'';}
+   const record={type:isTest?'test':'package',email:String(fd.get('email')||'').trim()};
+   if(isPackage){
+    record.name=String(fd.get('name')||'').trim();
+    record.phone=String(fd.get('phone')||'').trim();
+    record.plan=chosenPlan;
+    record.price=prices[chosenPlan]||'';
+    record.referralCode=String(fd.get('referralCode')||'').trim().toUpperCase();
+   }
    submitButton.disabled=true;const originalText=submitButton.textContent;submitButton.textContent='SLANJE...';
    try{
     const response=await fetch('https://alex-iptv-telegram.onrender.com/api/telegram-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'Zahtev nije poslat. Pokušaj ponovo.');
     showStatus(isTest?'Zahtev za besplatan test je poslat. Javićemo ti se uskoro.':isPackage?'Zahtev za paket je poslat. Javićemo ti se radi potvrde.':'Zahtev je poslat.');
+    if(isPackage&&record.referralCode){try{localStorage.removeItem('alex_referred_by')}catch(e){}}
     form.reset();
    }catch(err){showStatus(err.message||'Greška pri slanju zahteva. Pokušaj ponovo.');}
    finally{submitButton.disabled=false;submitButton.textContent=originalText;}
@@ -515,7 +532,75 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.re
   #alex-visit-counter strong{font-size:15px}
 }
 </style>
-<style>#alex-referral{width:min(100% - 32px,470px);margin:16px auto;padding:18px;border:1px solid rgba(55,145,255,.35);border-radius:16px;background:linear-gradient(135deg,#07182b,#09122b);color:#f3f7ff;text-align:center;font:14px/1.45 Arial}#alex-referral h3{color:#38bdf8}#alex-referral button{border:0;border-radius:9px;padding:11px 16px;background:linear-gradient(90deg,#087cff,#3026ff);color:white;font-weight:700;cursor:pointer}#alex-referral-code{font-size:22px;font-weight:800;letter-spacing:2px;margin:12px auto;padding:12px;border:1px dashed #38bdf8;border-radius:10px;display:none}#alex-referral-copy,#alex-referral-share{display:none;margin:5px}#alex-referral-status{font-size:12px;color:#9bdcff}</style><section id="alex-referral"><h3>🎁 PREPORUČI PRIJATELJA</h3><p>Prijatelj aktivira IPTV paket – ti dobijaš <strong>1 mesec GRATIS!</strong></p><button id="alex-referral-generate" type="button">DOBIJ MOJ KOD</button><div id="alex-referral-code"></div><button id="alex-referral-copy" type="button">KOPIRAJ KOD</button><button id="alex-referral-share" type="button">PODELI</button><div id="alex-referral-status"></div></section><script>(function(){const base='https://alex-iptv-telegram.onrender.com',g=document.getElementById('alex-referral-generate'),c=document.getElementById('alex-referral-code'),cp=document.getElementById('alex-referral-copy'),sh=document.getElementById('alex-referral-share'),st=document.getElementById('alex-referral-status');let key=localStorage.getItem('alex_referral_key');if(!key){key=crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);localStorage.setItem('alex_referral_key',key)}async function make(){g.disabled=true;g.textContent='GENERISANJE...';try{let r=await fetch(base+'/api/referral-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})}),d=await r.json();if(!r.ok)throw Error();localStorage.setItem('alex_referral_code',d.code);c.textContent=d.code;c.style.display='block';cp.style.display=sh.style.display='inline-block';g.textContent='MOJ KOD';st.textContent='Kod je spreman.'}catch(e){st.textContent='Kod trenutno nije dostupan. Pokušaj ponovo.';g.textContent='POKUŠAJ PONOVO'}finally{g.disabled=false}}g.addEventListener('click',make);cp.addEventListener('click',()=>navigator.clipboard.writeText(c.textContent).then(()=>st.textContent='Kod je kopiran!'));sh.addEventListener('click',()=>{let msg='Alex IPTV preporuka: '+c.textContent+' — aktiviraj paket, a ja dobijam mesec gratis!';if(navigator.share)navigator.share({text:msg}).catch(()=>{});else navigator.clipboard.writeText(msg)})})();</script>
+<style id="alex-referral-final-widget">
+#alex-referral{position:fixed!important;top:72px!important;right:16px!important;z-index:999999!important;display:block!important;box-sizing:border-box!important;width:340px!important;max-width:calc(100vw - 24px)!important;margin:0!important;padding:14px!important;border:1px solid #22baff!important;border-radius:14px!important;background:linear-gradient(135deg,#07182b,#020b18)!important;box-shadow:0 10px 32px rgba(0,0,0,.45)!important;color:#f3f7ff!important;text-align:center!important;font:13px/1.45 Arial,sans-serif!important}
+#alex-referral h3{margin:0 0 7px!important;color:#08c3ff!important;font-size:16px!important}
+#alex-referral p{margin:0 0 10px!important;color:#d4e6fb!important;font-size:12px!important}
+#alex-referral .referral-input{display:block;width:100%;margin:0 0 8px;text-align:left;color:#cfe2f7;font-size:11px;font-weight:700}
+#alex-referral input{display:block;width:100%;margin-top:5px;padding:10px;background:#020d1b;color:#fff;border:1px solid #1a4c70;border-radius:8px;font:13px Arial,sans-serif}
+#alex-referral button{border:0!important;border-radius:9px!important;padding:10px 13px!important;background:linear-gradient(90deg,#087cff,#08c3ff)!important;color:#fff!important;font-weight:800!important;cursor:pointer!important;margin:3px!important}
+#alex-referral button:disabled{opacity:.65;cursor:wait!important}
+#alex-referral-code{font-size:20px;font-weight:800;letter-spacing:2px;margin:10px auto;padding:9px;border:1px dashed #38bdf8;border-radius:10px;display:none}
+#alex-referral-copy,#alex-referral-share{display:none}
+#alex-referral-status{font-size:11px;color:#9bdcff;min-height:16px;margin-top:6px}
+.overlay{z-index:1000000!important}
+@media(max-width:600px){#alex-referral{top:58px!important;right:8px!important;width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;padding:10px!important}#alex-referral h3{font-size:14px!important}}
+</style>
+<section id="alex-referral" aria-label="Preporuka prijatelja">
+  <h3>🎁 PREPORUČI PRIJATELJA</h3>
+  <p>Poveži svoj kod sa e-mail adresom. Prijatelj unosi kod pri zahtevu za paket; nagrada se potvrđuje nakon aktivacije.</p>
+  <label class="referral-input" for="alex-referral-email">Tvoj e-mail za potvrdu nagrade
+    <input id="alex-referral-email" type="email" maxlength="254" autocomplete="email" placeholder="ime@primer.rs" required>
+  </label>
+  <button id="alex-referral-generate" type="button">POVEŽI I GENERIŠI KOD</button>
+  <div id="alex-referral-code" aria-live="polite"></div>
+  <button id="alex-referral-copy" type="button">KOPIRAJ LINK</button>
+  <button id="alex-referral-share" type="button">PODELI</button>
+  <div id="alex-referral-status" role="status" aria-live="polite"></div>
+</section>
+<script>
+(function(){
+ const base='https://alex-iptv-telegram.onrender.com';
+ const g=document.getElementById('alex-referral-generate'),email=document.getElementById('alex-referral-email');
+ const c=document.getElementById('alex-referral-code'),cp=document.getElementById('alex-referral-copy');
+ const sh=document.getElementById('alex-referral-share'),st=document.getElementById('alex-referral-status');
+ let key='';
+ try{
+  key=localStorage.getItem('alex_referral_key')||'';
+  if(!/^[a-f0-9-]{16,80}$/i.test(key)){
+   key=crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   localStorage.setItem('alex_referral_key',key);
+  }
+  const saved=localStorage.getItem('alex_referral_code')||'';
+  if(/^ALEX-[A-F0-9]{8}$/i.test(saved)){c.textContent=saved.toUpperCase();c.style.display='block';cp.style.display=sh.style.display='inline-block';g.textContent='AŽURIRAJ / POVEŽI E-MAIL';}
+ }catch(e){key=crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+'-'+Math.random().toString(16).slice(2);}
+ function referralLink(){const u=new URL('/',window.location.origin);u.searchParams.set('ref',c.textContent.trim());return u.toString();}
+ async function make(){
+  const ownerEmail=String(email.value||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)){email.focus();st.textContent='Unesi ispravnu e-mail adresu da bi kod bio povezan sa tobom.';return;}
+  g.disabled=true;g.textContent='POVEZIVANJE...';
+  try{
+   const r=await fetch(base+'/api/referral-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,email:ownerEmail})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(d.error||'Kod trenutno nije dostupan.');
+   c.textContent=d.code;c.style.display='block';cp.style.display=sh.style.display='inline-block';
+   try{localStorage.setItem('alex_referral_code',d.code)}catch(e){}
+   g.textContent='MOJ KOD';st.textContent='Kod je povezan sa tvojom e-mail adresom. Podeli link prijatelju.';
+  }catch(e){st.textContent=e.message||'Kod trenutno nije dostupan. Pokušaj ponovo.';g.textContent='POKUŠAJ PONOVO';}
+  finally{g.disabled=false;}
+ }
+ async function copyLink(){
+  try{await navigator.clipboard.writeText(referralLink());st.textContent='Link sa tvojim kodom je kopiran.';}
+  catch(e){st.textContent='Kopiranje nije dostupno. Podeli kod: '+c.textContent;}
+ }
+ async function shareLink(){
+  const url=referralLink(),message='ALEX IPTV preporuka: unesi moj kod '+c.textContent+' u zahtev za paket. Nagrada se potvrđuje nakon aktivacije.';
+  if(navigator.share){try{await navigator.share({title:'ALEX IPTV preporuka',text:message,url});}catch(e){}}
+  else await copyLink();
+ }
+ g.addEventListener('click',make);cp.addEventListener('click',copyLink);sh.addEventListener('click',shareLink);
+})();
+</script>
 
 
 
