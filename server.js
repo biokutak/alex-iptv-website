@@ -54,7 +54,7 @@ async function readCounter() {
       dailyVisitors: data.dailyVisitors && typeof data.dailyVisitors === 'object' && !Array.isArray(data.dailyVisitors) ? data.dailyVisitors : {}
     };
   } catch (err) {
-    if (err.code === 'ENOENT') return { total: 0, daily: {} };
+    if (err.code === 'ENOENT') return { total: 0, daily: {}, dailyVisitors: {} };
     throw err;
   }
 }
@@ -63,6 +63,9 @@ async function updateCounter(visitorId) {
   const task = counterQueue.then(async () => {
     await fs.mkdir(counterDir, { recursive: true });
     const stats = await readCounter();
+    // Normalize legacy/empty files before accessing the per-day visitor map.
+    if (!stats.daily || typeof stats.daily !== 'object' || Array.isArray(stats.daily)) stats.daily = {};
+    if (!stats.dailyVisitors || typeof stats.dailyVisitors !== 'object' || Array.isArray(stats.dailyVisitors)) stats.dailyVisitors = {};
     const today = belgradeDate();
     if (visitorId) {
       if (!stats.dailyVisitors[today] || typeof stats.dailyVisitors[today] !== 'object' || Array.isArray(stats.dailyVisitors[today])) stats.dailyVisitors[today] = {};
@@ -72,10 +75,10 @@ async function updateCounter(visitorId) {
         stats.daily[today] = (Number.isSafeInteger(stats.daily[today]) ? stats.daily[today] : 0) + 1;
       }
       for (const day of Object.keys(stats.daily)) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.daily[day];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.daily[day];
       }
       for (const day of Object.keys(stats.dailyVisitors)) {
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.dailyVisitors[day];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.dailyVisitors[day];
       }
       await fs.writeFile(counterFile, JSON.stringify(stats), 'utf8');
     }
