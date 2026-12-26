@@ -1,5 +1,15 @@
 # ALEX IPTV website
 
+## Public website
+
+Official public website: https://alex-iptv-website.onrender.com/.
+
+Public information pages:
+
+- About ALEX IPTV: https://alex-iptv-website.onrender.com/o-nama/
+- Contact: https://alex-iptv-website.onrender.com/kontakt/
+- IPTV Serbia guide: https://alex-iptv-website.onrender.com/iptv-srbija/
+
 ## Production architecture
 
 The project is deployed from the `main` branch of this repository to two separate Render services:
