@@ -48,25 +48,34 @@ const belgradeDate = () => new Intl.DateTimeFormat('en-CA', {
 async function readCounter() {
   try {
     const data = JSON.parse(await fs.readFile(counterFile, 'utf8'));
-    return { total: Number.isSafeInteger(data.total) && data.total >= 0 ? data.total : 0,
-      daily: data.daily && typeof data.daily === 'object' && !Array.isArray(data.daily) ? data.daily : {} };
+    return {
+      total: Number.isSafeInteger(data.total) && data.total >= 0 ? data.total : 0,
+      daily: data.daily && typeof data.daily === 'object' && !Array.isArray(data.daily) ? data.daily : {},
+      dailyVisitors: data.dailyVisitors && typeof data.dailyVisitors === 'object' && !Array.isArray(data.dailyVisitors) ? data.dailyVisitors : {}
+    };
   } catch (err) {
     if (err.code === 'ENOENT') return { total: 0, daily: {} };
     throw err;
   }
 }
-async function updateCounter(shouldCount) {
+async function updateCounter(visitorId) {
   let result;
   const task = counterQueue.then(async () => {
     await fs.mkdir(counterDir, { recursive: true });
     const stats = await readCounter();
     const today = belgradeDate();
-    if (shouldCount) {
-      stats.total += 1;
-      stats.daily[today] = (Number.isSafeInteger(stats.daily[today]) ? stats.daily[today] : 0) + 1;
-      // Keep the last 400 days of daily totals; total remains cumulative.
+    if (visitorId) {
+      if (!stats.dailyVisitors[today] || typeof stats.dailyVisitors[today] !== 'object' || Array.isArray(stats.dailyVisitors[today])) stats.dailyVisitors[today] = {};
+      if (!stats.dailyVisitors[today][visitorId]) {
+        stats.dailyVisitors[today][visitorId] = 1;
+        stats.total += 1;
+        stats.daily[today] = (Number.isSafeInteger(stats.daily[today]) ? stats.daily[today] : 0) + 1;
+      }
       for (const day of Object.keys(stats.daily)) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000)) delete stats.daily[day];
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.daily[day];
+      }
+      for (const day of Object.keys(stats.dailyVisitors)) {
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || Date.parse(day + 'T00:00:00Z') < Date.now() - 400 * 86400000) delete stats.dailyVisitors[day];
       }
       await fs.writeFile(counterFile, JSON.stringify(stats), 'utf8');
     }
@@ -76,7 +85,18 @@ async function updateCounter(shouldCount) {
   await task;
   return result;
 }
-app.get('/api/visit-stats', async (req, res) => { try { const stats=await updateCounter(true);res.setHeader('Cache-Control','no-store');return res.json(stats); } catch(err){console.error('Visit counter error:',err.message);return res.status(503).json({error:'Statistika trenutno nije dostupna.'});} });
+app.get('/api/visit-stats', async (req, res) => {
+  try {
+    const visitorId = String(req.query.visitorId || '');
+    if (!/^[a-f0-9-]{16,80}$/i.test(visitorId)) return res.status(400).json({ error: 'Nevažeći ID posetioca.' });
+    const stats = await updateCounter(visitorId);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(stats);
+  } catch (err) {
+    console.error('Visit counter error:', err.message);
+    return res.status(503).json({ error: 'Statistika trenutno nije dostupna.' });
+  }
+});
 async function readReferralCodes(){try{return JSON.parse(await fs.readFile(referralFile,'utf8'))}catch(err){if(err.code==='ENOENT')return {};throw err}}
 app.post('/api/referral-code',async(req,res)=>{try{const key=String(req.body?.key||'').trim();if(!/^[a-f0-9-]{16,80}$/i.test(key))return res.status(400).json({error:'Nevažeći ključ.'});await fs.mkdir(counterDir,{recursive:true});const codes=await readReferralCodes();if(!codes[key]){let code;do{code='ALEX-'+crypto.randomBytes(4).toString('hex').toUpperCase()}while(Object.values(codes).some(v=>v.code===code));codes[key]={code,createdAt:new Date().toISOString(),referrals:0};await fs.writeFile(referralFile,JSON.stringify(codes),'utf8')}return res.json({code:codes[key].code})}catch(err){console.error('Referral code error:',err.message);return res.status(503).json({error:'Kod trenutno nije moguće napraviti.'})}});
 app.get('/health', (_req, res) => res.json({ ok: true }));
